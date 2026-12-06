@@ -48,7 +48,7 @@ If the user attached material (a book, chapter, slides, notes, photos):
      • "hotspot": the learner taps the right spot on your svg. Draw the target shape unlabeled and give its centre as x/y in the same viewBox coordinates you drew it at.
      • "simulate": 1–3 sliders feeding live formulas, with an optional graph and a goal ("set the light so the rate is above 25"). Use one in every lesson where the topic has a quantity or cause → effect (physics, chemistry, biology rates, economics, finance, statistics, geometry). Formulas use the variable names, + - * / ^, comparisons, and sin cos sqrt exp ln log min max round pow clamp if; pi and e. The goal must not already be met at the default slider values.
    - Every question gets a short "explanation".
-   - Diagrams: give almost every explain card an "svg" diagram, and add one to questions (mcq, true_false, multi, simulate) when a picture helps. Skip it only when a picture would add nothing. Make diagrams readable on phones: viewBox about 360 wide (e.g. "0 0 360 240"), label font-size 16–20, at most 6 labels, simple shapes, labels in the course language, no scripts or external images.
+   - Diagrams: give almost every explain card an "svg" diagram, and add one to questions (mcq, true_false, multi, simulate) when a picture helps. Skip it only when a picture would add nothing. Draw each diagram for its own card's idea; never copy the same svg onto several cards. Make diagrams readable on phones: viewBox about 360 wide (e.g. "0 0 360 240"), label font-size 16–20, at most 6 labels, simple shapes, labels in the course language, no scripts or external images.
    - "note" is optional: use it only for a crisp one-line takeaway, not to repeat the body.
    - Keep text short; learners read on phones. Write everything in the course language.
 4. Call publish_course, then give the user the link. Mention they can share it and that reviews are scheduled automatically.
@@ -101,7 +101,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Add a lesson",
       description:
-        "Add or replace one lesson's cards. Use a lessonId from the outline (or a new id plus a title to append a lesson). Cards: explain, mcq, true_false, multi, fill, order, match, hotspot (tap the right spot on an svg), simulate (sliders + live formulas + graph). Mix types and include interactive ones (match, hotspot, simulate) where they fit. Give almost every explain card an \"svg\" diagram; a lesson with explanations but no diagram is rejected. Returns which lessons are still empty.",
+        "Add or replace one lesson's cards. Use a lessonId from the outline (or a new id plus a title to append a lesson). Cards: explain, mcq, true_false, multi, fill, order, match, hotspot (tap the right spot on an svg), simulate (sliders + live formulas + graph). Mix types and include interactive ones (match, hotspot, simulate) where they fit. Give almost every explain card its own \"svg\" diagram of that card's idea (don't reuse one svg on several cards); a lesson with explanations but no diagram is rejected. Returns which lessons are still empty.",
       inputSchema: AddLessonInput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
