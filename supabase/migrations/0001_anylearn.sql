@@ -39,7 +39,7 @@ create index if not exists courses_created_at_idx on anylearn_plugin.courses (cr
 do $$
 begin
   if not exists (select from pg_roles where rolname = 'anylearn_plugin_app') then
-    create role anylearn_plugin_app login password '#@Cc9798';
+    create role anylearn_plugin_app login password 'CHANGE_ME_STRONG_PASSWORD';
   end if;
 end
 $$;

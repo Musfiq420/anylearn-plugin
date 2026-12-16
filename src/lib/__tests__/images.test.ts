@@ -6,7 +6,11 @@ import { checkImageUrl, ImageError, processImage } from "../server/images";
 describe("image download rules", () => {
   it("accepts ChatGPT file hosts only", () => {
     expect(checkImageUrl("https://files.oaiusercontent.com/file-abc?se=1").hostname).toBe("files.oaiusercontent.com");
+    expect(checkImageUrl("https://oaidalleapiprodscus.blob.core.windows.net/private/x.png").hostname).toBe(
+      "oaidalleapiprodscus.blob.core.windows.net",
+    );
     expect(() => checkImageUrl("https://example.com/cat.jpg")).toThrow(ImageError);
+    expect(() => checkImageUrl("https://other.blob.core.windows.net/x.png")).toThrow(ImageError);
     expect(() => checkImageUrl("https://evil-oaiusercontent.com/x")).toThrow(ImageError);
     expect(() => checkImageUrl("http://files.oaiusercontent.com/x")).toThrow(/https/);
     expect(() => checkImageUrl("not a url")).toThrow(ImageError);

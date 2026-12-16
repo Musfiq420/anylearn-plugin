@@ -421,6 +421,14 @@ a {
   color: var(--ink-2);
 }
 
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
 .prose p {
   margin: 0 0 12px;
 }
@@ -429,9 +437,86 @@ a {
   margin-bottom: 0;
 }
 
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin: 18px 0 8px;
+  font-family: var(--f-display);
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.prose h2 {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.prose h3 {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.prose h4 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.prose :where(h2, h3, h4):first-child {
+  margin-top: 0;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0 0 14px;
+  padding-inline-start: 24px;
+}
+
 .prose ul {
-  margin: 0 0 12px;
-  padding-inline-start: 22px;
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li {
+  margin: 4px 0;
+  padding-inline-start: 2px;
+}
+
+.prose li::marker {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.prose strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.prose em {
+  font-style: italic;
+}
+
+.prose mark {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-weight: 650;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.prose del {
+  opacity: 0.65;
+}
+
+.prose a {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .prose code {
@@ -439,6 +524,114 @@ a {
   background: var(--track);
   padding: 1px 5px;
   border-radius: 5px;
+}
+
+.prose pre {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #f8fafc;
+  overflow-x: auto;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.prose pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.prose blockquote {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border-inline-start: 4px solid var(--amber);
+  background: var(--amber-soft);
+  color: #4a3a12;
+}
+
+.prose blockquote p {
+  margin: 0;
+}
+
+.prose blockquote strong {
+  color: var(--amber-ink);
+}
+
+.prose .callout-tip {
+  border-inline-start-color: var(--navy);
+  background: var(--navy-soft);
+  color: var(--ink-2);
+}
+
+.prose .callout-tip strong {
+  color: var(--navy-dark);
+}
+
+.prose .callout-info {
+  border-inline-start-color: var(--good);
+  background: var(--good-soft);
+  color: var(--good-ink);
+}
+
+.prose .callout-info strong {
+  color: var(--good-ink);
+}
+
+.prose .callout-warn {
+  border-inline-start-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad-ink);
+}
+
+.prose .callout-warn strong {
+  color: var(--bad-ink);
+}
+
+.prose .table-wrap {
+  margin: 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-x: auto;
+  background: var(--surface);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.prose th {
+  background: var(--navy-soft);
+  color: var(--navy-dark);
+  font-family: var(--f-display);
+  font-weight: 700;
+  text-align: start;
+  padding: 9px 11px;
+  white-space: nowrap;
+}
+
+.prose td {
+  padding: 9px 11px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.prose th + th,
+.prose td + td {
+  border-inline-start: 1px solid var(--line);
+}
+
+.prose hr {
+  margin: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 
 .figure {

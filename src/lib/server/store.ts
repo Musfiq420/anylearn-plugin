@@ -156,10 +156,12 @@ export async function addLesson(input: z.infer<typeof AddLessonInput>) {
     const check = Lesson.safeParse(lesson);
     if (!check.success) throw new ToolError(`The lesson isn't valid:\n${formatIssues(check.error)}`);
     const hasExplain = check.data.cards.some((c) => c.type === "explain");
-    const hasDiagram = check.data.cards.some((c) => "svg" in c && Boolean(c.svg));
-    if (hasExplain && !hasDiagram) {
+    const hasVisual = check.data.cards.some(
+      (c) => ("svg" in c && Boolean(c.svg)) || ("image" in c && Boolean(c.image)),
+    );
+    if (hasExplain && !hasVisual) {
       throw new ToolError(
-        'The lesson wasn\'t saved: it has no diagram. Add an "svg" diagram to the explain cards (ideally almost every one): a complete <svg> with viewBox about "0 0 360 240", simple shapes and short labels in the course language. Then call add_lesson again.',
+        'The lesson wasn\'t saved: it has no visual. Give the explain cards their own "svg" diagrams (most cards) or a saved image from add_image / add_image_from_url where a realistic picture fits better. Then call add_lesson again.',
       );
     }
     const missing = missingImages({ images: draft.images, lessons: [check.data] });
@@ -181,11 +183,11 @@ export async function addLesson(input: z.infer<typeof AddLessonInput>) {
 
 const MAX_IMAGES = 40;
 
-/** What ChatGPT sends for a file parameter. Some clients send only a string; we explain that case. */
-const FileRef = z
+/** What ChatGPT sends for a file parameter (see the Apps SDK file-param schema). */
+const ImageFile = z
   .object({
     download_url: z.string().min(1),
-    file_id: z.string().optional(),
+    file_id: z.string().min(1),
     mime_type: z.string().optional(),
     file_name: z.string().optional(),
   })
@@ -194,14 +196,29 @@ const FileRef = z
 export const AddImageInput = z.object({
   courseId: z.string().trim().min(3).max(40),
   editToken: z.string().trim().min(10).max(200),
-  image: z
-    .union([FileRef, z.string()])
-    .describe("The picture the user attached in this chat (passed as a file)."),
+  image: ImageFile.describe(
+    "A picture from this chat, passed as a file: either a file the user attached or an image you generated with ChatGPT's image tool.",
+  ),
   alt: z.string().trim().min(1).max(300).describe("Short description of the picture, in the course language."),
 });
 
-/** Downloads one of the user's pictures, stores it and returns an id for cards' "image" field. */
-export async function addImage(input: z.infer<typeof AddImageInput>) {
+export const AddImageFromUrlInput = z.object({
+  courseId: z.string().trim().min(3).max(40),
+  editToken: z.string().trim().min(10).max(200),
+  url: z
+    .string()
+    .url()
+    .describe(
+      "https URL of an image from this ChatGPT conversation (for example the URL returned for an image you generated). Only ChatGPT/OpenAI-hosted images are accepted.",
+    ),
+  alt: z.string().trim().min(1).max(300).describe("Short description of the picture, in the course language."),
+});
+
+/**
+ * Downloads a picture from this chat, stores it and returns an id for cards'
+ * "image" field. Used by both add_image (file param) and add_image_from_url.
+ */
+async function addImageFromSource(input: { courseId: string; editToken: string; alt: string }, rawUrl: string) {
   if (!hasStorage()) throw new ToolError("Picture storage isn't set up on this server. Redraw the picture as an svg diagram instead.");
   const sql = db();
   // Check the token first, without holding a lock during the download.
@@ -214,15 +231,10 @@ export async function addImage(input: z.infer<typeof AddImageInput>) {
   if ((DraftCourse.parse(rows[0].data).images?.length ?? 0) >= MAX_IMAGES) {
     throw new ToolError(`A course can have at most ${MAX_IMAGES} pictures. Reuse an existing image id or use an svg diagram.`);
   }
-  if (typeof input.image === "string") {
-    throw new ToolError(
-      "The picture arrived without a download link (this happens in some ChatGPT apps, e.g. on mobile). Continue without it: redraw the picture as an svg diagram, or ask the user to attach it again from ChatGPT on the web.",
-    );
-  }
 
   let processed;
   try {
-    processed = await processImage(await downloadImage(input.image.download_url));
+    processed = await processImage(await downloadImage(rawUrl));
   } catch (err) {
     if (err instanceof ImageError) throw new ToolError(err.message);
     throw err;
@@ -243,6 +255,14 @@ export async function addImage(input: z.infer<typeof AddImageInput>) {
       where id = ${row.id}`;
     return { imageId, width: processed.width, height: processed.height, imagesInCourse: draft.images.length };
   });
+}
+
+export async function addImage(input: z.infer<typeof AddImageInput>) {
+  return addImageFromSource(input, input.image.download_url);
+}
+
+export async function addImageFromUrl(input: z.infer<typeof AddImageFromUrlInput>) {
+  return addImageFromSource(input, input.url);
 }
 
 export const PublishInput = z.object({

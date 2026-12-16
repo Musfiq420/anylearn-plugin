@@ -28,7 +28,7 @@ export const SvgMarkup = z.preprocess(
   cleanSvg,
   z
     .string()
-    .max(60_000, "SVG must be under 60 KB")
+    .max(120_000, "SVG must be under 120 KB")
     .refine((s) => /^<svg[\s>]/i.test(s) && /<\/svg>\s*$/i.test(s), {
       message: "SVG must start with <svg and end with </svg>",
     }),
@@ -40,7 +40,7 @@ export const ImageId = z
   .trim()
   .regex(/^img_[A-Za-z0-9]{6,30}$/, 'image must be an id returned by add_image, like "img_ab12cd34"');
 const imageField = ImageId.optional().describe(
-  "Optional: id of a picture from the user's own material, returned by add_image (ChatGPT only). Shown above the text.",
+  "Optional: id of a picture from this chat — the user's own material or a ChatGPT-generated image — returned by add_image or add_image_from_url. Shown above the text.",
 );
 
 const base = {
@@ -54,11 +54,13 @@ export const ExplainCard = z.object({
   type: z.literal("explain"),
   ...base,
   title: text(120).optional(),
-  /** Light markdown: paragraphs, **bold**, *italic*, `code`, "- " lists. */
-  body: text(4000).describe("Short explanation (2–4 short paragraphs max). Light markdown: blank line between paragraphs, **bold**, *italic*, `code`, \"- \" lists."),
+  /** Rich markdown: headings, paragraphs, lists, callouts, tables, code, inline styles. */
+  body: text(6000).describe(
+    "Explanation with rich markdown: ## headings, paragraphs, **bold**, *italic*, `code`, ==highlight==, - and 1. lists, > callouts (optionally > [!TIP]), | pipe tables |, ``` code fences. Use headings, callouts, tables, lists and highlights to structure the idea; avoid flat walls of text.",
+  ),
   image: imageField,
   svg: SvgMarkup.optional().describe(
-    "Diagram for this card: a complete <svg> with a viewBox about 360 wide, simple shapes, 16–20px labels in the course language, no scripts or external images. Expected on almost every explain card.",
+    "Diagram for this card: a complete, detailed <svg> with a viewBox about 360 wide and labels in the course language. Use layered shapes, arrows, annotations, gradients and a legend where useful. Meaningful animation is welcome for processes: use SMIL (<animate>, <animateTransform>) or CSS @keyframes inside <style>; no JavaScript and no external assets. Prefer detail for structures and comparisons, animation for motion and change. Expected on almost every explain card.",
   ),
   /** Short highlighted takeaway shown as a "Remember" box. */
   note: text(400).optional().describe("One-sentence key takeaway, shown in a highlighted \"Remember\" box."),
