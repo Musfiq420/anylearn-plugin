@@ -4,6 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { COURSE_CARD_URI, courseCardHtml } from "./courseCard";
 import { hasDatabase } from "./db";
 import { siteUrl } from "./site";
+import { reviewLesson } from "../lessonReview";
 import {
   AddImageFromUrlInput,
   AddImageInput,
@@ -26,49 +27,30 @@ import {
  * hosts it.
  */
 
-export const SERVER_INSTRUCTIONS = `AnyLearn turns anything the user wants to learn into an interactive course: richly formatted explanations with detailed diagrams and images, questions with instant feedback, and spaced-repetition reviews, hosted at a shareable link.
+export const SERVER_INSTRUCTIONS = `Build a hands-on, visual course, not a summary. Ask level, lessons (5–8), minutes and language first. Lessons: 6–10 cards, ≥half questions, ≥3 card types incl. a hands-on one. Explain bodies use ≥2 rich formats (heading, callout, table, list, highlight, code; bold alone isn't enough). Every explain card needs its own subject-specific SVG or saved image — never a row of labeled boxes; never reuse an SVG; animate processes. In ChatGPT generate realistic images for real-world subjects and save with add_image. Notes only when useful.
 
-The quality bar is a Brilliant-style lesson with Duolingo-style practice, not a textbook summary. The learner should be doing something with an idea within a card or two of meeting it. A course that mostly explains and then asks recall questions has failed.
+Plan each lesson: one big idea, one misconception, a concrete real-world hook, and an explain → practice → transfer sequence. Use the course language consistently everywhere, including SVG and slider labels.
 
-How to build a course:
-1. Before calling any tool, ask the user a few quick questions in ONE message (skip what they already said): their level, how many lessons (default 5–8), minutes per day, the course language (default: the language they are writing in), and any focus (e.g. exam prep). Wait for the answer.
+If the user attached material (book, slides, notes, photos):
+- Build from it, in its order, covering all of it or the part requested; pass its name as sourceName.
+- Use its terms, examples and numbers; put "source" on cards (e.g. "p. 12").
+- Redraw its figures as detailed SVG or a saved image; use add_image for photos/figures worth showing as-is.
 
-If the user attached material (a book, chapter, slides, notes, photos):
-   - Build the course from that material, not from general knowledge: follow its order and cover all of it (or the part the user picked); for a long book, one lesson per section or chapter. Pass its name as sourceName in create_course.
-   - Set "source" on cards to where the idea comes from (e.g. "p. 12", "Slide 4", "Fig. 2.3").
-   - Use the material's own terms, examples and numbers in questions, so the course matches what the user will be tested on.
-   - Redraw the material's figures and tables as detailed svg diagrams; animate them when the figure shows a process or change.
-   - In ChatGPT, when a photo or figure the user attached is worth showing as-is (a specimen, a map, a handwritten diagram), call add_image with that file, then put the returned id in a card's "image" field. Don't use add_image for pictures from the web.
-2. Plan each lesson before you call a tool. Decide:
-   - one big idea and one common misconception;
-   - a concrete, real-world hook or example (use local context when it helps: taka, rickshaw, monsoon, local exam curriculum);
-   - the sequence: explain just enough → the learner uses it → the learner applies it in a new situation. Several explain cards in a row or a longer explanation are fine when the idea genuinely needs it, but never let a lesson become a wall of text;
-   - which hands-on card fits the idea: simulate for a quantity or cause → effect, hotspot for a picture or location, order for a process, match for terms or meanings, fill and multi for active recall;
-   - the best visual for each idea: a precise SVG diagram for structures, processes, charts and anything labeled; a generated image when a realistic illustration (organism, object, scene, texture, historical setting) teaches better than a schematic. In ChatGPT you can and should generate such images yourself when they help; in Claude, use detailed SVG because you cannot generate images.
-3. Call create_course with the title and the lesson outline. Keep courseId and editToken for the next calls. Never show the editToken to the user.
-4. Call add_lesson once per lesson, in order, with 6–10 cards (more only when the material needs it):
-   - Open with the smallest explanation (or a hook question) that makes the first task possible. Interleave explanation and practice, and test an idea soon after it appears. At least half the cards must be graded questions.
-   - Every lesson needs at least 3 different card types and at least one hands-on type (match, order, hotspot, simulate, multi, fill) where it fits. Don't make every question an mcq.
-   - At least one question per lesson must transfer: apply the idea to a new example or scenario, not repeat a sentence from the card. At least one question should target the misconception you planned.
-   - Wrong options must be plausible mistakes, never absurd or obviously unrelated (e.g. "LED" beside "wooden chair"). For multi, include at least one tempting wrong option.
-   - Every question gets a short "explanation" that says why the right answer is right and why the tempting wrong answer is wrong.
-   - Question types:
-     • "mcq": one right option, plausible wrong ones.
-     • "true_false": a statement to judge; ideal for common misconceptions.
-     • "multi": select all that apply (some, not all, options correct).
-     • "fill": sentence with ___; add a "bank" of word tiles for short answers.
-     • "order": 3–6 steps written in the correct order (the player shuffles them).
-     • "match": 3–6 pairs (term → meaning, part → job, word → translation).
-     • "hotspot": the learner taps the right spot on your svg. Draw the target shape clearly but unlabeled, and put the target coordinates at its centre in the same viewBox you drew it in.
-     • "simulate": 1–3 sliders feeding live formulas, an optional graph, and a goal ("set the light so the rate is above 25"). Use one in every lesson where the topic has a quantity or cause → effect (physics, chemistry, biology rates, economics, finance, statistics, geometry). Make the goal require understanding the relationship, not just dragging a slider to an extreme. Formulas use the variable names, with + - * / ^, comparisons, and sin cos sqrt exp ln log min max round pow clamp if; pi and e. The goal must not already be met at the default slider values. Check the formulas and units with real sample values so the outputs, graph and goal agree.
-   - Explain cards: one idea each, concrete first and then the rule or formula. Format heavily — never a flat wall of text. Use ## subheadings, short paragraphs, **bold** for key terms, ==highlight== for the single most important phrase, - and 1. lists, > callout boxes (optionally > [!TIP] / > [!WARNING]) for insights and misconceptions, pipe tables with a |---| separator row for comparisons, and fenced code blocks for code. Most explain cards should use at least two of these. Keep it readable on a phone; longer is fine when the idea needs it, but don't dump everything you know.
-   - Diagrams are a major visual part of the course, not a small decoration. Give almost every explain card a visual: usually its own "svg" diagram, or a generated image on cards where a realistic picture does the job better. Add a diagram or image to questions (mcq, true_false, multi, simulate) when a picture helps. Make SVGs detailed and polished: layered shapes, arrows, annotations, a legend, gradients and the course's colors. Match the style to the idea: structures and comparisons need a detailed annotated diagram; processes, cycles, motion and change should animate with SMIL (<animate>, <animateTransform>) or CSS @keyframes in a <style> block, with a subtle, meaningful loop and a @media (prefers-reduced-motion: reduce) rule that stops it. No JavaScript, no external images, no external fonts. Never reuse the same svg on two cards; each card's diagram must show that card's specific mechanism, process or relationship. Keep it phone-legible: viewBox about 360 wide (e.g. "0 0 360 240"), labels 14–20px in the course language, up to about 8 labels.
-   - Images (ChatGPT only): when a realistic picture helps, generate it with your image tool — for example an opening illustration, an organism, a scene, or a photo-like example. Keep text out of the generated image (labels belong to the card or SVG) and generate only images the course actually needs, not decoration. After generating it, you MUST save it with add_image (pass the image as a file) or add_image_from_url (if you only have its URL), then set "image": "<imageId>" on an explain, mcq, true_false or multi card. Never reference an image you did not save, never use images from the web, and never invent a URL. If you cannot pass the generated image to either tool, use a detailed SVG instead.
-   - "note" is optional: use it only for a crisp one-line takeaway, not to repeat the body.
-   - Don't put a "note" on every explain card. Use one only for a surprising insight or a misconception fix.
-   - Keep the course language consistent everywhere, including SVG labels and slider labels. Avoid repeated facts, definitions-only rounds and "all of the above" shortcut questions.
-5. Before you call publish_course, audit every lesson against this list: richly formatted explanation bodies, at least 3 card types and one hands-on type, at least half graded questions, one transfer question, plausible distractors, detailed and unique visuals (diagrams or saved images; animate processes where useful), notes only where useful, and simulation formulas that make sense. Fix problems with add_lesson first.
-6. Call publish_course, then give the user the link. Mention they can share it and that reviews are scheduled automatically.
+Tool flow:
+1. create_course with title and lesson outline. Keep courseId and editToken private and pass them to every later call.
+2. For each lesson, call add_lesson. The tool validates every card and its reply includes a design check — fix its warnings with another add_lesson before publishing.
+3. publish_course only after auditing every lesson against the standard above. Then give the user the link and mention sharing and automatic reviews.
+
+Cards and teaching:
+- Mix card types: explain, mcq, true_false, multi, fill (optional word bank), order, match (3–6 pairs), hotspot (tap the right spot on an SVG), simulate (1–3 sliders, live formulas, optional graph, goal). At least one question per lesson must transfer the idea to a new example, and one must target the planned misconception. Wrong options must be plausible mistakes, never absurd or unrelated. Every question needs a short "explanation" saying why.
+- Use simulate wherever the topic has a quantity or cause → effect. Make the goal require understanding the relationship, not just dragging to an extreme. Check formulas and units with sample values; the goal must not be met at the defaults.
+- "note" is optional: a crisp, surprising takeaway, not a repeat of the body, and not on every explain card.
+- Don't make every question mcq; avoid repeated facts, definitions-only rounds and "all of the above" shortcuts.
+
+Visuals:
+- SVG is best for structures, processes, charts, geometry and anything labelled. Draw the actual subject — for example a real cell with membrane, chromosomes and spindle fibres, a leaf with veins, a circuit with components — not a generic row of rounded rectangles with labels. Use layered shapes, arrows, annotations, a legend, gradients and the course colours. ViewBox about 360 wide, labels 14–20px in the course language, up to about 8 labels. No JavaScript, external images or external fonts.
+- Animate processes, cycles and motion with SMIL (<animate>, <animateTransform>) or CSS @keyframes in a <style> block, with a subtle loop and a @media (prefers-reduced-motion: reduce) rule. Never reuse one SVG on two cards; each card needs its own.
+- Images (ChatGPT only): when the subject is realistic — cells, organisms, anatomy, landscapes, historical scenes, objects — generate illustrations with your image tool and include at least one in the course, even if the user didn't ask for images. Keep text out of the image. You MUST save each one with add_image (file) or add_image_from_url (URL) and set "image": "<imageId>" on an explain, mcq, true_false or multi card. Never use web images or invent URLs; if you genuinely have no image tool or cannot save the image, use a detailed SVG. Claude cannot generate images: use SVG.
 
 If a tool returns an error, fix the problem it describes and call it again.`;
 
@@ -118,7 +100,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Add a lesson",
       description:
-        "Add or replace one lesson's cards. Use a lessonId from the outline (or a new id plus a title to append a lesson). Cards: explain, mcq, true_false, multi, fill, order, match, hotspot (tap the right spot on an svg), simulate (sliders + live formulas + graph). Build practice, not a summary: 6–10 cards, at least half graded questions, at least 3 card types and one hands-on type (match, order, hotspot, simulate, multi, fill) where it fits. Include one transfer question and one misconception-buster; wrong options must be plausible mistakes; explanations must say why. Explain bodies must be richly formatted (## headings, **bold**, ==highlights==, callouts, lists, tables) — never flat paragraphs. Each explain card gets its own detailed \"svg\" of that card's idea, or a saved image when a realistic picture does the job better; animate processes with SMIL/CSS, never JavaScript or external assets, and never reuse an svg. Use add_image / add_image_from_url first and put the returned id in the card's \"image\" field. A lesson with explanations but no visual at all is rejected. Use a \"note\" only for a real takeaway. Check simulation formulas/units and make the goal non-trivial at the defaults. Returns which lessons are still empty.",
+        "Add or replace one lesson's cards. Use a lessonId from the outline (or a new id plus a title to append a lesson). Cards: explain, mcq, true_false, multi, fill, order, match, hotspot (tap the right spot on an svg), simulate (sliders + live formulas + graph). Build practice, not a summary: 6–10 cards, at least half graded questions, at least 3 card types and one hands-on type (match, order, hotspot, simulate, multi, fill) where it fits. Include one transfer question and one misconception-buster; wrong options must be plausible mistakes; explanations must say why. Explain bodies must be richly formatted (at least two of ## heading, > callout, ==highlight==, lists, tables, code) — bold alone is not enough. Each explain card gets its own detailed \"svg\" of that card's real subject, or a saved image when a realistic picture does the job better; never a generic row of labeled boxes; animate processes with SMIL/CSS, never JavaScript or external assets, and never reuse an svg. Use add_image / add_image_from_url first and put the returned id in the card's \"image\" field. A lesson with explanations but no visual at all is rejected. Use a \"note\" only for a real takeaway and not on every card. Check simulation formulas/units and make the goal non-trivial at the defaults. Returns which lessons are still empty and a design check — fix warnings with another add_lesson before publishing.",
       inputSchema: AddLessonInput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -130,7 +112,14 @@ export function registerTools(server: McpServer) {
             ? `All lessons have cards. The course is live and already shows this change: ${r.url}`
             : "All lessons have cards. Call publish_course."
           : `Still empty: ${r.emptyLessons.join(", ")}.`;
-        return ok(`Saved lesson "${input.lessonId}" (${input.cards.length} cards). ${r.lessonsWithCards}/${r.lessonsTotal} lessons done. ${next}`, r);
+        const issues = reviewLesson(input.cards);
+        const check = issues.length
+          ? ` Design check (fix before publishing, then call add_lesson again): ${issues.join(" ")}`
+          : "";
+        return ok(
+          `Saved lesson "${input.lessonId}" (${input.cards.length} cards). ${r.lessonsWithCards}/${r.lessonsTotal} lessons done. ${next}${check}`,
+          r,
+        );
       }),
   );
 

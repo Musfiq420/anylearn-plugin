@@ -34,7 +34,7 @@ export const SvgMarkup = z.preprocess(
     }),
 );
 
-/** Reference to a picture the user supplied (uploaded with the add_image tool). */
+/** Reference to a picture from the chat (user material or a ChatGPT-generated image). */
 export const ImageId = z
   .string()
   .trim()
@@ -56,14 +56,14 @@ export const ExplainCard = z.object({
   title: text(120).optional(),
   /** Rich markdown: headings, paragraphs, lists, callouts, tables, code, inline styles. */
   body: text(6000).describe(
-    "Explanation with rich markdown: ## headings, paragraphs, **bold**, *italic*, `code`, ==highlight==, - and 1. lists, > callouts (optionally > [!TIP]), | pipe tables |, ``` code fences. Use headings, callouts, tables, lists and highlights to structure the idea; avoid flat walls of text.",
+    "Rich markdown. MUST use at least two of: ## subheading, > callout (optionally > [!TIP]), | pipe table | with a |---| separator, - or 1. list, ==highlight==, fenced code block. **Bold alone is not formatted.** Also supports *italic*, `code` and links. Structure the idea; never a flat wall of text.",
   ),
   image: imageField,
   svg: SvgMarkup.optional().describe(
-    "Diagram for this card: a complete, detailed <svg> with a viewBox about 360 wide and labels in the course language. Use layered shapes, arrows, annotations, gradients and a legend where useful. Meaningful animation is welcome for processes: use SMIL (<animate>, <animateTransform>) or CSS @keyframes inside <style>; no JavaScript and no external assets. Prefer detail for structures and comparisons, animation for motion and change. Expected on almost every explain card.",
+    "Detailed, subject-specific <svg> for this card. Draw the real thing (e.g. a cell with membrane, chromosomes and spindle fibres; a leaf with veins; a circuit with components) with layered shapes, arrows, annotations, legend, gradients and the course colours. NEVER draw a generic row of labeled rounded boxes. viewBox about 360 wide, labels 14–20px in the course language, no JavaScript or external assets. Animate processes with SMIL (<animate>, <animateTransform>) or CSS @keyframes inside <style>; prefer detail for structures and animation for change. Never reuse an SVG on another card.",
   ),
   /** Short highlighted takeaway shown as a "Remember" box. */
-  note: text(400).optional().describe("One-sentence key takeaway, shown in a highlighted \"Remember\" box."),
+  note: text(400).optional().describe("One-sentence surprising takeaway, shown in a highlighted \"Remember\" box. Use on only a minority of explain cards; never repeat the body."),
 });
 
 export const McqCard = z.object({
